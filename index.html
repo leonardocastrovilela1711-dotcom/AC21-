@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MACACO SCANNER 🐒</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #020202;
+    color: #00ff66;
+    font-family: "Courier New", monospace;
+    overflow: hidden;
+}
+
+#app {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tela {
+    width: min(850px, 92vw);
+    text-align: center;
+}
+
+h1 {
+    font-size: clamp(35px, 7vw, 75px);
+    text-shadow: 0 0 20px #00ff66;
+}
+
+.sub {
+    color: #aaa;
+    font-size: 18px;
+}
+
+button {
+    margin-top: 30px;
+    padding: 18px 35px;
+    background: #001b0b;
+    border: 2px solid #00ff66;
+    color: #00ff66;
+    font-family: inherit;
+    font-size: 22px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 0 20px #00ff6633;
+}
+
+button:hover {
+    background: #00ff66;
+    color: #000;
+}
+
+#scanner {
+    display: none;
+}
+
+.camera {
+    position: relative;
+    width: min(700px, 90vw);
+    height: min(500px, 60vh);
+    margin: auto;
+    border: 3px solid #00ff66;
+    overflow: hidden;
+    background:
+        repeating-linear-gradient(
+            0deg,
+            rgba(0,255,100,.05) 0px,
+            rgba(0,255,100,.05) 2px,
+            transparent 2px,
+            transparent 6px
+        );
+    box-shadow:
+        0 0 30px #00ff6633,
+        inset 0 0 50px #00ff6615;
+}
+
+.camera:before {
+    content: "CAMERA ONLINE";
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    color: #00ff66;
+    z-index: 5;
+}
+
+.camera:after {
+    content: "● REC";
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    color: red;
+    z-index: 5;
+}
+
+.scanline {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 5px;
+    background: #00ff66;
+    box-shadow: 0 0 25px #00ff66;
+    animation: scan 1.3s linear infinite;
+}
+
+@keyframes scan {
+    0% {
+        top: 0;
+    }
+
+    100% {
+        top: 100%;
+    }
+}
+
+.grid {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(#00ff6618 1px, transparent 1px),
+        linear-gradient(90deg, #00ff6618 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+
+.status {
+    margin-top: 25px;
+    font-size: clamp(18px, 4vw, 30px);
+    font-weight: bold;
+    text-shadow: 0 0 15px #00ff66;
+}
+
+.progress {
+    height: 12px;
+    border: 1px solid #00ff66;
+    margin: 20px auto;
+    width: min(600px, 80vw);
+}
+
+.progress div {
+    width: 0%;
+    height: 100%;
+    background: #00ff66;
+    box-shadow: 0 0 15px #00ff66;
+    transition: width .1s;
+}
+
+#resultado {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    text-align: center;
+    z-index: 50;
+}
+
+.macaco {
+    font-size: 120px;
+    animation: macaco .5s infinite alternate;
+}
+
+@keyframes macaco {
+    from {
+        transform: rotate(-8deg) scale(1);
+    }
+
+    to {
+        transform: rotate(8deg) scale(1.15);
+    }
+}
+
+.detectado {
+    color: red;
+    font-size: clamp(40px, 9vw, 100px);
+    font-weight: 1000;
+    text-shadow: 0 0 30px red;
+    animation: glitch .15s infinite;
+}
+
+@keyframes glitch {
+    50% {
+        transform: translate(5px, -3px);
+    }
+}
+
+.final {
+    color: #00ff66;
+    font-size: clamp(28px, 6vw, 60px);
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+    <div class="tela" id="inicio">
+
+        <h1>🐒 MACACO SCANNER</h1>
+
+        <p class="sub">
+            Sistema avançado de detecção de macacos.
+        </p>
+
+        <button onclick="iniciar()">
+            INICIAR SCANNER
+        </button>
+
+    </div>
+
+
+    <div class="tela" id="scanner">
+
+        <div class="camera">
+
+            <div class="grid"></div>
+
+            <div class="scanline"></div>
+
+        </div>
+
+        <div class="status" id="status">
+            AGUARDANDO USUÁRIO...
+        </div>
+
+        <div class="progress">
+            <div id="barra"></div>
+        </div>
+
+    </div>
+
+</div>
+
+
+<div id="resultado">
+
+    <div class="macaco">
+        🐒
+    </div>
+
+    <div class="detectado">
+        MACACO DETECTADO
+    </div>
+
+</div>
+
+
+<script>
+
+function iniciar() {
+
+    document.getElementById("inicio").style.display = "none";
+
+    document.getElementById("scanner").style.display = "block";
+
+    const status =
+        document.getElementById("status");
+
+    const barra =
+        document.getElementById("barra");
+
+    const mensagens = [
+
+        "INICIALIZANDO SCANNER...",
+
+        "OLHE PARA A WEBCAM 👀",
+
+        "ANALISANDO ROSTO...",
+
+        "PROCURANDO CARACTERÍSTICAS...",
+
+        "ESCANEANDO...",
+
+        "MACACO NÃO ENCONTRADO...",
+
+        "CONTINUANDO SCANNER...",
+
+        "OBJETO SUSPEITO DETECTADO...",
+
+        "ANALISANDO...",
+
+        "QUASE TERMINANDO..."
+
+    ];
+
+    let progresso = 0;
+
+    let etapa = 0;
+
+    const intervalo = setInterval(() => {
+
+        progresso += 10;
+
+        barra.style.width =
+            progresso + "%";
+
+        status.textContent =
+            mensagens[etapa];
+
+        etapa++;
+
+        if (etapa >= mensagens.length) {
+
+            clearInterval(intervalo);
+
+            setTimeout(detectar, 300);
+
+        }
+
+    }, 200);
+
+}
+
+
+function detectar() {
+
+    document.getElementById("scanner")
+        .style.display = "none";
+
+    const resultado =
+        document.getElementById("resultado");
+
+    resultado.style.display = "flex";
+
+    setTimeout(() => {
+
+        resultado.innerHTML = `
+
+            <div class="macaco">
+                🐒
+            </div>
+
+            <div class="detectado">
+                MACACO DETECTADO
+            </div>
+
+        `;
+
+    }, 100);
+
+
+    setTimeout(() => {
+
+        resultado.innerHTML = `
+
+            <div class="final">
+                🐒 MACACO SUMIU 🐒
+            </div>
+
+            <p style="color:#aaa">
+                O indivíduo fugiu do scanner.
+            </p>
+
+        `;
+
+    }, 2000);
+
+}
+
+</script>
+
+</body>
+</html>
